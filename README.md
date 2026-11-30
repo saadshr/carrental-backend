@@ -1,49 +1,56 @@
-# 🚗 Car Rental · Backend
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/saadrent-logo-dark.svg">
+    <img src="docs/assets/saadrent-logo.svg" width="280" alt="SaadRent">
+  </picture>
+</p>
 
-![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-565B91?style=for-the-badge&logo=php&logoColor=white)
-![Laravel 11](https://img.shields.io/badge/Laravel-11-BD231E?style=for-the-badge&logo=laravel&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-315C73?style=for-the-badge&logo=mysql&logoColor=white)
-![JWT](https://img.shields.io/badge/JWT-613287?style=for-the-badge&logo=jsonwebtokens&logoColor=white)
-![Composer 2](https://img.shields.io/badge/Composer-2-6D4C41?style=for-the-badge&logo=composer&logoColor=white)
+<h1 align="center">L'API derrière chaque réservation.</h1>
 
-[Installation](#installation-locale) · [Routes API](#api)
+<p align="center">Catalogue automobile, authentification JWT et gestion des locations avec Laravel.</p>
 
----
+<p align="center">
+  <img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.2 ou supérieur">
+  <img src="https://img.shields.io/badge/Laravel-11-FF2D20?logo=laravel&logoColor=white" alt="Laravel 11">
+  <img src="https://img.shields.io/badge/MySQL-4479A1?logo=mysql&logoColor=white" alt="MySQL">
+  <img src="https://img.shields.io/badge/JWT-18181B?logo=jsonwebtokens&logoColor=white" alt="JWT">
+  <img src="https://img.shields.io/badge/Composer-2-885630?logo=composer&logoColor=white" alt="Composer 2">
+</p>
 
-API REST Laravel 11 pour le catalogue de voitures, les réservations et les tableaux de bord. Les opérations protégées utilisent un jeton JWT. Le frontend est maintenu dans un dépôt séparé. [Car Rental Frontend](https://github.com/saadshr/carrental-frontend)
+<p align="center">
+  <a href="#aperçu-du-produit">Aperçu</a> · <a href="#installation-locale">Installation</a> · <a href="#api">API</a> · <a href="#tests">Tests</a> · <a href="https://github.com/saadshr/carrental-frontend">Frontend React</a>
+</p>
+
+## Aperçu du produit
+
+![Accueil du frontend SaadRent connecté à l'API Laravel](docs/assets/home-desktop-1920.jpg)
+
+**Capture réelle du frontend — navigateur 1920 × 1080.** L'interface est maintenue dans [carrental-frontend](https://github.com/saadshr/carrental-frontend). Cette capture présente le produit connecté à l'API locale, avec des véhicules de démonstration et les illustrations utilisées par l'application. Ce dépôt contient le serveur Laravel.
+
+## Responsabilités du serveur
+
+- **Catalogue** : consultation publique, recherche et filtres ; création, modification et suppression réservées aux administrateurs.
+- **Authentification** : inscription, connexion, profil et déconnexion avec JWT.
+- **Réservations** : contrôle des dates et du véhicule, calcul du montant côté serveur, consultation et annulation selon les permissions.
+- **Administration** : liste des réservations, confirmation et statistiques pour le tableau de bord.
+- **Cohérence des données** : relations Eloquent, validation et transactions avec verrouillage lors des opérations de réservation.
+
+Les dépôts frontend et backend ont leurs propres dépendances, configurations et historiques Git. La communication utilise une API REST JSON sous `/api`.
 
 ## Installation locale
 
-Prérequis · PHP 8.2 ou supérieur compatible avec Laravel 11, Composer 2 et MySQL avec l'extension PHP `pdo_mysql`. Créer une base vide nommée `car_rental` et un compte MySQL autorisé à y effectuer les migrations.
-
-Depuis le dossier qui contient les dépôts, cloner le backend si nécessaire.
+Prérequis : **PHP 8.2+** avec les extensions requises par Laravel et `pdo_mysql`, **Composer 2**, et **MySQL**. Préparer une base vide dédiée et un compte autorisé à y appliquer les migrations.
 
 ```powershell
 git clone https://github.com/saadshr/carrental-backend.git
 Set-Location carrental-backend
 composer install
+
+# Conserver une configuration locale existante
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Créer un fichier `.env` à la racine et remplacer les identifiants MySQL par ceux de ton environnement local. Les commandes Artisan rempliront `APP_KEY` et `JWT_SECRET`.
-
-```dotenv
-APP_NAME="Car Rental"
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=http://127.0.0.1:8000
-APP_KEY=
-JWT_SECRET=
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=car_rental
-DB_USERNAME=car_rental
-DB_PASSWORD=mot_de_passe_local
-
-CACHE_STORE=file
-SESSION_DRIVER=file
-```
+Renseigner dans `.env` les paramètres `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD`. Le fichier [.env.example](.env.example) documente la configuration sans inclure de secrets. Pour une nouvelle installation :
 
 ```powershell
 php artisan key:generate
@@ -52,26 +59,79 @@ php artisan migrate
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Vérifier [l'état du serveur](http://127.0.0.1:8000/up) et [le catalogue](http://127.0.0.1:8000/api/cars). Pour charger des véhicules de démonstration, exécuter `php artisan db:seed --class=CarSeeder` uniquement sur une base locale jetable. Le seeder met à jour les véhicules de démonstration : ne pas l'exécuter sur une base existante à préserver. Le compte `admin@carrental.com` n'est créé que dans les environnements `local` ou `testing`, avec une valeur `SAADRENT_DEMO_PASSWORD` d'au moins 12 caractères fournie localement. Aucun mot de passe administrateur n'est défini dans le code et un compte existant n'est pas réinitialisé. Un exemple sans secrets est fourni dans [.env.example](.env.example).
+Ne pas régénérer les clés d'une installation déjà utilisée. Avant toute migration sur une base existante, examiner les migrations et sauvegarder les données ; ne pas utiliser `migrate:fresh` sur une base à préserver.
 
-## Vérification
+Vérifier [l'état du serveur](http://127.0.0.1:8000/up) et [le catalogue JSON](http://127.0.0.1:8000/api/cars). Configurer le frontend avec `REACT_APP_API_URL=http://127.0.0.1:8000/api`. Les origines autorisées sont définies dans [config/cors.php](config/cors.php) et doivent être adaptées à l'hébergement choisi.
 
-`php vendor/bin/phpunit` exécute les tests API sur SQLite en mémoire. Le bootstrap force cette connexion avant les migrations et n'utilise pas la base MySQL locale. Les tests couvrent les permissions JWT, la validation, le prix calculé côté serveur, les transactions, les statuts de réservation et CORS. Les transactions et verrous sont compatibles avec MySQL, mais une vérification sur une instance MySQL authentifiée reste nécessaire avant le déploiement.
+### Données de démonstration
 
-Le frontend frère fournit `npm run test:e2e` : ce lanceur prépare une nouvelle base SQLite temporaire, démarre ses propres serveurs (ports 3011 et 8011), génère des identifiants de test éphémères, puis nettoie ces ressources. Il utilise [tests/prepare-browser.php](tests/prepare-browser.php) et refuse de réutiliser une application existante. Les caches, vues compilées, journaux et fichiers `.env` restent hors de Git.
+Sur une **base locale jetable uniquement**, `php artisan db:seed --class=CarSeeder` charge ou met à jour les véhicules de démonstration. Ne pas exécuter ce seeder sur une base existante à préserver.
+
+La création du compte de démonstration `admin@carrental.com` est limitée aux environnements `local` et `testing` et exige une valeur locale `SAADRENT_DEMO_PASSWORD` d'au moins 12 caractères. Aucun mot de passe n'est fourni dans le dépôt ; un compte existant n'est pas réinitialisé.
 
 ## API
 
-Les routes ci-dessous sont préfixées par `/api`. Envoyer `Accept: application/json`. Pour les opérations authentifiées, ajouter `Authorization: Bearer <token>` avec le jeton reçu à la connexion ou à l'inscription.
+Toutes les routes suivantes sont préfixées par **`/api`**. Envoyer `Accept: application/json` et, pour les requêtes JSON, `Content-Type: application/json`. Les routes protégées attendent `Authorization: Bearer <token>`, obtenu à l'inscription ou à la connexion.
 
-- Public · `POST /register`, `POST /login`, `GET /cars`, `GET /cars/{id}`.
-- Utilisateur · `GET /me`, `POST /logout`, `GET /dashboard`, `GET /reservations`, `POST /reservations`, `PUT /reservations/{id}/cancel`.
-- Administrateur · `POST /cars`, `PUT /cars/{id}`, `DELETE /cars/{id}`, `GET /admin/dashboard`, `GET /admin/reservations`, `PUT /admin/reservations/{id}/confirm`.
+### Accès public
 
-Le catalogue accepte les filtres `type`, `status`, `max_price` et `search`. Une réservation utilise `car_id`, `start_date`, `end_date` et un champ facultatif `notes`. Le serveur calcule le prix à partir du tarif journalier et de la durée de location.
+- `POST /register` · inscription.
+- `POST /login` · connexion.
+- `GET /cars` · catalogue.
+- `GET /cars/{id}` · détail d'un véhicule.
 
-Les routes sont définies dans [routes/api.php](routes/api.php), les migrations dans [database/migrations](database/migrations) et les origines autorisées pour le frontend dans [config/cors.php](config/cors.php).
+Le catalogue accepte `search`, `type`, `status` et `max_price`. Les catégories sont `economy`, `standard`, `luxury` et `suv` ; les statuts sont `available`, `rented` et `maintenance`.
 
-## Auteur
+```http
+GET /api/cars?type=suv&status=available&max_price=900
+Accept: application/json
+```
 
-Saad Sahraoui · [GitHub](https://github.com/saadshr)
+### Utilisateur authentifié
+
+- `GET /me` et `POST /logout` · session.
+- `GET /dashboard` · statistiques personnelles.
+- `GET /reservations` et `POST /reservations` · historique et création.
+- `PUT /reservations/{id}/cancel` · annulation autorisée.
+
+La création attend `car_id`, `start_date`, `end_date` et éventuellement `notes`. La date de début ne peut pas être passée et la date de fin doit être postérieure. Le serveur détermine l'utilisateur et le montant à partir du véhicule et de la durée ; le montant fourni par le navigateur ne fait pas autorité.
+
+### Administrateur
+
+- `POST /cars`, `PUT /cars/{id}`, `DELETE /cars/{id}` · gestion du parc.
+- `GET /admin/reservations` · suivi global.
+- `PUT /admin/reservations/{id}/confirm` · confirmation d'une réservation en attente.
+- `GET /admin/dashboard` · indicateurs du parc et des réservations.
+
+Les contrats effectifs sont définis dans [routes/api.php](routes/api.php) et [app/Http/Controllers](app/Http/Controllers). Les tests API documentent aussi les cas de validation, d'authentification et de refus d'accès.
+
+## Architecture et données
+
+- [app/Models](app/Models) : `User`, `Car`, `Reservation` et leurs relations Eloquent.
+- [app/Http/Controllers](app/Http/Controllers) : actions API et validation.
+- [app/Http/Middleware](app/Http/Middleware) : contrôle du rôle administrateur.
+- [database/migrations](database/migrations) : schéma versionné.
+- [config/cors.php](config/cors.php) : accès du navigateur à l'API.
+- [tests](tests) : tests automatisés et préparation du navigateur.
+
+Un utilisateur et un véhicule possèdent chacun plusieurs réservations. Chaque réservation appartient à un utilisateur et à un véhicule. Les opérations de réservation utilisent des transactions et des verrous pour protéger la cohérence des changements de statut.
+
+## Tests
+
+```powershell
+php vendor/bin/phpunit
+```
+
+Le bootstrap de test force **SQLite en mémoire**, avant les migrations, sans utiliser la base MySQL locale. La suite couvre notamment JWT, permissions, validation, calcul du prix, transitions des réservations et CORS. PHP doit disposer de `pdo_sqlite`.
+
+Pour les parcours complets, exécuter `npm run test:e2e` depuis le [frontend](https://github.com/saadshr/carrental-frontend). Son lanceur utilise [tests/prepare-browser.php](tests/prepare-browser.php), crée une base SQLite temporaire et des identifiants éphémères, puis démarre ses propres serveurs sur les ports **3011 / 8011** et nettoie ses ressources. Il refuse de réutiliser une application existante.
+
+### Limites de vérification
+
+**La validation MySQL reste à effectuer sur une instance authentifiée.** Les tests SQLite ne prouvent pas le comportement des verrous ni la compatibilité opérationnelle d'une installation MySQL particulière. Aucune remise à zéro d'une base existante n'est nécessaire pour exécuter la suite automatisée.
+
+La disponibilité représente le statut actuel du véhicule, sans calendrier par période. Le modèle expose une image par véhicule. Le paiement en ligne et la modification du profil ne font pas partie du périmètre actuel.
+
+---
+
+Développé par **Saad Sahraoui** · [GitHub](https://github.com/saadshr) · [Dépôt frontend](https://github.com/saadshr/carrental-frontend)
