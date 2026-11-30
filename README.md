@@ -52,7 +52,13 @@ php artisan migrate
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Vérifier [l'état du serveur](http://127.0.0.1:8000/up) et [le catalogue](http://127.0.0.1:8000/api/cars). Pour charger des véhicules de démonstration et le compte administrateur de test, exécuter `php artisan db:seed --class=CarSeeder` sur une base locale de développement. Le compte de démonstration est défini dans [CarSeeder.php](database/seeders/CarSeeder.php).
+Vérifier [l'état du serveur](http://127.0.0.1:8000/up) et [le catalogue](http://127.0.0.1:8000/api/cars). Pour charger des véhicules de démonstration, exécuter `php artisan db:seed --class=CarSeeder` uniquement sur une base locale jetable. Le seeder met à jour les véhicules de démonstration : ne pas l'exécuter sur une base existante à préserver. Le compte `admin@carrental.com` n'est créé que dans les environnements `local` ou `testing`, avec une valeur `SAADRENT_DEMO_PASSWORD` d'au moins 12 caractères fournie localement. Aucun mot de passe administrateur n'est défini dans le code et un compte existant n'est pas réinitialisé. Un exemple sans secrets est fourni dans [.env.example](.env.example).
+
+## Vérification
+
+`php vendor/bin/phpunit` exécute les tests API sur SQLite en mémoire. Le bootstrap force cette connexion avant les migrations et n'utilise pas la base MySQL locale. Les tests couvrent les permissions JWT, la validation, le prix calculé côté serveur, les transactions, les statuts de réservation et CORS. Les transactions et verrous sont compatibles avec MySQL, mais une vérification sur une instance MySQL authentifiée reste nécessaire avant le déploiement.
+
+Le frontend frère fournit `npm run test:e2e` : ce lanceur prépare une nouvelle base SQLite temporaire, démarre ses propres serveurs (ports 3011 et 8011), génère des identifiants de test éphémères, puis nettoie ces ressources. Il utilise [tests/prepare-browser.php](tests/prepare-browser.php) et refuse de réutiliser une application existante. Les caches, vues compilées, journaux et fichiers `.env` restent hors de Git.
 
 ## API
 
